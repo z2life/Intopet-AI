@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AudioLines, Menu, VolumeX } from "lucide-react";
+import { AudioLines, LogOut, Menu, VolumeX } from "lucide-react";
 import { api } from "./api/client.js";
 import { useSpeech } from "./hooks/useSpeech.js";
+import AuthScreen from "./components/AuthScreen.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import ModeBar from "./components/ModeBar.jsx";
 import ChatWindow from "./components/ChatWindow.jsx";
@@ -24,6 +25,9 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showSplash, setShowSplash] = useState(true);
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [lang, setLang] = useState("en-US");
   const [voiceMode, setVoiceMode] = useState(false);
@@ -42,17 +46,55 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  const loadWorkspace = useCallback(async () => {
+    const [availableModes, savedSessions] = await Promise.all([api.modes(), api.sessions()]);
+    setModes(availableModes);
+    setSessions(savedSessions);
+  }, []);
+
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
-        const [m, s] = await Promise.all([api.modes(), api.sessions()]);
-        setModes(m);
-        setSessions(s);
+        const currentUser = await api.me();
+        if (!active) return;
+        setUser(currentUser);
+        await loadWorkspace();
       } catch (e) {
-        setError(e.message);
+        if (active && e.status !== 401) setAuthError(e.message);
+      } finally {
+        if (active) setAuthLoading(false);
       }
     })();
-  }, []);
+    return () => { active = false; };
+  }, [loadWorkspace]);
+
+  const handleAuthenticated = async (authenticatedUser) => {
+    setAuthLoading(true);
+    setAuthError("");
+    setError("");
+    setUser(authenticatedUser);
+    try {
+      await loadWorkspace();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const signOut = async () => {
+    try {
+      await api.logout();
+      setUser(null);
+      setSessions([]);
+      setMessages([]);
+      setActiveId(null);
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
+  };
 
   const refreshSessions = useCallback(async () => {
     try { setSessions(await api.sessions()); } catch { /* ignore */ }
@@ -163,6 +205,17 @@ export default function App() {
     );
   }
 
+  if (authLoading) {
+    return (
+      <div className="auth-loading" role="status">
+        <span className="splash-mark" aria-hidden="true">I</span>
+        <span>Checking your secure session…</span>
+      </div>
+    );
+  }
+
+  if (!user) return <AuthScreen onAuthenticated={handleAuthenticated} serverError={authError} />;
+
   return (
     <div className="app">
       <Sidebar
@@ -182,6 +235,10 @@ export default function App() {
           </button>
           <ModeBar modes={modes} value={modeId} onChange={setModeId} />
           <div className="topbar-right">
+            <div className="account-chip" title={user.email}>
+              <span className="account-avatar" aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
+              <span className="account-email">{user.email}</span>
+            </div>
             <select className="lang" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Voice language">
               {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
             </select>
@@ -190,6 +247,9 @@ export default function App() {
             )}
             <button className={`pill voice ${voiceMode ? "on" : ""}`} onClick={toggleVoiceMode} aria-pressed={voiceMode}>
               <AudioLines size={14} /> {voiceMode ? "Voice chat on" : "Voice chat"}
+            </button>
+            <button className="pill sign-out" onClick={signOut} aria-label="Sign out" title="Sign out">
+              <LogOut size={14} /><span>Sign out</span>
             </button>
           </div>
         </header>

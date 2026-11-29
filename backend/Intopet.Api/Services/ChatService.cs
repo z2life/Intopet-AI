@@ -19,7 +19,7 @@ public class ChatService : IChatService
         _opt = opt.Value;
     }
 
-    public async Task<ChatResponseDto> SendAsync(ChatRequestDto req, CancellationToken ct)
+    public async Task<ChatResponseDto> SendAsync(ChatRequestDto req, int ownerUserId, CancellationToken ct)
     {
         var mode = PromptCatalog.IsValid(req.Mode) ? req.Mode! : "general";
 
@@ -27,13 +27,13 @@ public class ChatService : IChatService
         ChatSession session;
         if (req.SessionId is int id)
         {
-            session = await _db.Sessions.FindAsync(new object[] { id }, ct)
+            session = await _db.Sessions.SingleOrDefaultAsync(s => s.Id == id && s.OwnerUserId == ownerUserId, ct)
                       ?? throw new KeyNotFoundException("Chat session not found.");
             session.Mode = mode;
         }
         else
         {
-            session = new ChatSession { Mode = mode };
+            session = new ChatSession { Mode = mode, OwnerUserId = ownerUserId };
             _db.Sessions.Add(session);
             await _db.SaveChangesAsync(ct);
         }
@@ -66,19 +66,19 @@ public class ChatService : IChatService
             new MessageDto(botMsg.Id, botMsg.Role, botMsg.Content, botMsg.CreatedAt));
     }
 
-    public async Task<IReadOnlyList<SessionDto>> GetSessionsAsync(CancellationToken ct) =>
-        await _db.Sessions.OrderByDescending(s => s.UpdatedAt)
+    public async Task<IReadOnlyList<SessionDto>> GetSessionsAsync(int ownerUserId, CancellationToken ct) =>
+        await _db.Sessions.Where(s => s.OwnerUserId == ownerUserId).OrderByDescending(s => s.UpdatedAt)
             .Select(s => new SessionDto(s.Id, s.Title, s.Mode, s.UpdatedAt))
             .ToListAsync(ct);
 
-    public async Task<IReadOnlyList<MessageDto>> GetMessagesAsync(int sessionId, CancellationToken ct) =>
-        await _db.Messages.Where(m => m.SessionId == sessionId).OrderBy(m => m.Id)
+    public async Task<IReadOnlyList<MessageDto>> GetMessagesAsync(int sessionId, int ownerUserId, CancellationToken ct) =>
+        await _db.Messages.Where(m => m.SessionId == sessionId && m.Session!.OwnerUserId == ownerUserId).OrderBy(m => m.Id)
             .Select(m => new MessageDto(m.Id, m.Role, m.Content, m.CreatedAt))
             .ToListAsync(ct);
 
-    public async Task<bool> DeleteSessionAsync(int sessionId, CancellationToken ct)
+    public async Task<bool> DeleteSessionAsync(int sessionId, int ownerUserId, CancellationToken ct)
     {
-        var s = await _db.Sessions.FindAsync(new object[] { sessionId }, ct);
+        var s = await _db.Sessions.SingleOrDefaultAsync(s => s.Id == sessionId && s.OwnerUserId == ownerUserId, ct);
         if (s is null) return false;
         _db.Sessions.Remove(s);
         await _db.SaveChangesAsync(ct);

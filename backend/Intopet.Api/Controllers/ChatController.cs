@@ -1,10 +1,14 @@
+using System.Security.Claims;
 using Intopet.Api.DTOs;
 using Intopet.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Intopet.Api.Controllers;
 
 [ApiController]
+[Authorize]
+[AutoValidateAntiforgeryToken]
 [Route("api/[controller]")]
 public class ChatController : ControllerBase
 {
@@ -16,7 +20,8 @@ public class ChatController : ControllerBase
     {
         try
         {
-            return Ok(await _chat.SendAsync(request, ct));
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return Ok(await _chat.SendAsync(request, userId, ct));
         }
         catch (KeyNotFoundException ex)
         {

@@ -26,6 +26,13 @@ Intopet-AI/
 3. Backend:  `cd backend/Intopet.Api && dotnet restore && dotnet run`   (http://localhost:5080/swagger)
 4. Frontend: `cd frontend && npm install && npm run dev`               (http://localhost:5173)
 
+## Accounts and Render
+- Users can register and sign in with email and a password of at least 12 characters. Authentication uses secure HTTP-only cookies; there is no OTP or JWT flow.
+- On Render, set `VITE_API_URL` on the frontend Static Site to `https://<api-service>.onrender.com/api`.
+- Set `Cors__Origins__0` on the API Web Service to `https://<frontend-site>.onrender.com`.
+- Set `ConnectionStrings__Default` and `Ai__ApiKey` as API environment variables. Do not commit production credentials.
+- Use a persistent external MySQL-compatible database. Existing anonymous chat sessions are not assigned to new accounts.
+
 ## Switch AI provider (only appsettings.json)
 - Groq (default): BaseUrl https://api.groq.com/openai/v1 , Model llama-3.3-70b-versatile
 - Gemini free:    BaseUrl https://generativelanguage.googleapis.com/v1beta/openai , Model gemini-2.0-flash

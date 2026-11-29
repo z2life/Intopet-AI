@@ -9,15 +9,26 @@ public class AppDbContext : DbContext
 
     public DbSet<ChatSession> Sessions => Set<ChatSession>();
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
+    public DbSet<AppUser> Users => Set<AppUser>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<AppUser>(e =>
+        {
+            e.ToTable("app_users");
+            e.Property(x => x.Email).HasMaxLength(254).IsRequired();
+            e.Property(x => x.NormalizedEmail).HasMaxLength(254).IsRequired();
+            e.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
+            e.HasIndex(x => x.NormalizedEmail).IsUnique().HasDatabaseName("IX_app_users_NormalizedEmail");
+        });
+
         b.Entity<ChatSession>(e =>
         {
             e.ToTable("chat_sessions");
             e.Property(x => x.Title).HasMaxLength(200).IsRequired();
             e.Property(x => x.Mode).HasMaxLength(50).IsRequired();
             e.HasIndex(x => x.UpdatedAt);
+            e.HasIndex(x => x.OwnerUserId).HasDatabaseName("IX_chat_sessions_OwnerUserId");
         });
 
         b.Entity<ChatMessage>(e =>
