@@ -28,8 +28,8 @@ Intopet-AI/
 
 ## Accounts and Render
 - Users can register and sign in with email and a password of at least 12 characters. Authentication uses secure HTTP-only cookies; there is no OTP or JWT flow.
-- On Render, set `VITE_API_URL` on the frontend Static Site to `https://<api-service>.onrender.com/api`.
-- Set `Cors__Origins__0` on the API Web Service to `https://<frontend-site>.onrender.com`.
+- On Render, set `VITE_API_URL` on the frontend Static Site to `https://<api-service>.onrender.com/api`. This is a Vite build-time variable: set it before building and redeploy after changing it. `VITE_API_URL1` is also accepted as a legacy alias.
+- Set `Cors__Origins__0` on the API Web Service to the frontend's exact origin, such as `https://<frontend-site>.onrender.com` (no path or trailing slash).
 - Set `ConnectionStrings__Default` and `Ai__ApiKey` as API environment variables. Do not commit production credentials.
 - Use a persistent external MySQL-compatible database. Existing anonymous chat sessions are not assigned to new accounts.
 

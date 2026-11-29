@@ -1,4 +1,7 @@
-const BASE = import.meta.env.VITE_API_URL1 || import.meta.env.VITE_API_URL || "http://localhost:5080/api";
+const configuredBase =
+  import.meta.env.VITE_API_URL?.trim() || import.meta.env.VITE_API_URL1?.trim();
+const BASE = (configuredBase || (import.meta.env.DEV ? "http://localhost:5080/api" : "/api"))
+  .replace(/\/+$/, "");
 
 async function getCsrfToken() {
   const res = await fetch(`${BASE}/auth/csrf`, { credentials: "include" });
@@ -22,7 +25,9 @@ async function request(path, options = {}) {
       credentials: "include",
     });
   } catch {
-    throw new Error("Cannot reach the API. Check that the backend is running and VITE_API_URL is configured.");
+    throw new Error(
+      "Cannot reach the API. Check that the backend is running, the API URL is correct, and the backend allows this site's origin."
+    );
   }
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
