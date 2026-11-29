@@ -23,6 +23,7 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showSplash, setShowSplash] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [lang, setLang] = useState("en-US");
   const [voiceMode, setVoiceMode] = useState(false);
@@ -36,6 +37,11 @@ export default function App() {
   const currentMode = modes.find((m) => m.id === modeId);
 
   // ---- initial load
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSplash(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
@@ -137,6 +143,24 @@ export default function App() {
       listen();
     }
   };
+
+  if (showSplash) {
+    return (
+      <div className="splash" role="status" aria-live="polite">
+        <div className="splash-content">
+          <div className="splash-mark" aria-hidden="true">I</div>
+          <p className="splash-eyebrow">WELCOME TO</p>
+          <h1>Intopet AI</h1>
+          <p className="splash-tagline">Your intelligent companion</p>
+          <div className="splash-credit">
+            <span>Developed by</span>
+            <strong>Coolman Innovation</strong>
+          </div>
+          <div className="splash-dots" aria-hidden="true"><i /><i /><i /></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app">
