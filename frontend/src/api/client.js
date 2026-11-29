@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL || "http://localhost:5080/api";
+const BASE = import.meta.env.VITE_API_URL1 || "http://localhost:5080/api";
 
 async function request(path, options = {}) {
   let res;
