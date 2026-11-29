@@ -26,6 +26,14 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
             </div>
           ))}
         </nav>
+        <div className="sidebar-footer">
+          <span className="sidebar-footer-mark" aria-hidden="true">CI</span>
+          <div>
+            <span className="sidebar-footer-label">DEVELOPED BY</span>
+            <strong>Coolman Innovations</strong>
+            <small>Mohamed Alijas</small>
+          </div>
+        </div>
       </aside>
       {open && <div className="scrim" onClick={onClose} />}
     </>

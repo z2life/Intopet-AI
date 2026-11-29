@@ -154,7 +154,8 @@ export default function App() {
           <p className="splash-tagline">Your intelligent companion</p>
           <div className="splash-credit">
             <span>Developed by</span>
-            <strong>Coolman Innovation</strong>
+            <strong>Coolman Innovations</strong>
+            <small>Mohamed Alijas</small>
           </div>
           <div className="splash-dots" aria-hidden="true"><i /><i /><i /></div>
         </div>
