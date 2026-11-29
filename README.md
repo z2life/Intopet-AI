@@ -1,0 +1,32 @@
+# Intopet AI
+
+Chat + voice AI assistant (Python tutor, interview coach, code helper, career guide).
+React (Vite) + .NET 8 Web API + MySQL. 100% free to run.
+
+## Structure
+```
+Intopet-AI/
+├── database/schema.sql              (optional, tables auto-create)
+├── backend/Intopet.Api/
+│   ├── Controllers/  Chat, Sessions, Modes
+│   ├── Models/       ChatSession, ChatMessage, AiOptions
+│   ├── DTOs/         ChatDtos
+│   ├── Services/     AiService, ChatService, PromptCatalog
+│   ├── Data/         AppDbContext
+│   ├── Program.cs
+│   └── appsettings.json
+└── frontend/
+    └── src/ api, hooks, components, App.jsx, index.css
+```
+
+## Run
+1. MySQL: create password for root, put it in `appsettings.json` -> ConnectionStrings:Default
+2. Free AI key: https://console.groq.com/keys  -> set Ai:ApiKey
+   (store safely: `dotnet user-secrets init` then `dotnet user-secrets set "Ai:ApiKey" "gsk_..."`)
+3. Backend:  `cd backend/Intopet.Api && dotnet restore && dotnet run`   (http://localhost:5080/swagger)
+4. Frontend: `cd frontend && npm install && npm run dev`               (http://localhost:5173)
+
+## Switch AI provider (only appsettings.json)
+- Groq (default): BaseUrl https://api.groq.com/openai/v1 , Model llama-3.3-70b-versatile
+- Gemini free:    BaseUrl https://generativelanguage.googleapis.com/v1beta/openai , Model gemini-2.0-flash
+- Ollama local:   BaseUrl http://localhost:11434/v1 , ApiKey empty , Model llama3.2

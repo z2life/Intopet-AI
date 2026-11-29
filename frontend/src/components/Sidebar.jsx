@@ -1,0 +1,33 @@
+import { MessageSquarePlus, Trash2 } from "lucide-react";
+
+export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete, open, onClose }) {
+  return (
+    <>
+      <aside className={`sidebar ${open ? "open" : ""}`}>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">i</span>
+          <span className="brand-name">Intopet AI</span>
+        </div>
+
+        <button className="btn-new" onClick={() => { onNew(); onClose(); }}>
+          <MessageSquarePlus size={16} /> New chat
+        </button>
+
+        <nav className="history" aria-label="Chat history">
+          {sessions.length === 0 && <p className="history-empty">Your conversations will appear here.</p>}
+          {sessions.map((s) => (
+            <div key={s.id} className={`history-item ${s.id === activeId ? "active" : ""}`}>
+              <button className="history-title" onClick={() => { onSelect(s.id); onClose(); }} title={s.title}>
+                {s.title}
+              </button>
+              <button className="history-del" onClick={() => onDelete(s.id)} aria-label={`Delete ${s.title}`}>
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+        </nav>
+      </aside>
+      {open && <div className="scrim" onClick={onClose} />}
+    </>
+  );
+}
