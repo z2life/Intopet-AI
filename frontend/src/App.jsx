@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AudioLines, Code2, LogOut, Menu, VolumeX } from "lucide-react";
+import { AudioLines, Code2, GraduationCap, LogOut, Menu, Search, VolumeX } from "lucide-react";
 import { api } from "./api/client.js";
 import { useSpeech } from "./hooks/useSpeech.js";
 import { localizeError, localizeMode, t } from "./i18n.js";
@@ -9,6 +9,8 @@ import ModeBar from "./components/ModeBar.jsx";
 import ChatWindow from "./components/ChatWindow.jsx";
 import Composer from "./components/Composer.jsx";
 import CompilerPanel from "./components/CompilerPanel.jsx";
+import PracticeCenter from "./components/PracticeCenter.jsx";
+import SearchPanel from "./components/SearchPanel.jsx";
 
 const LANGS = [
   { code: "en-US", label: "English" },
@@ -35,6 +37,11 @@ export default function App() {
   const [lang, setLang] = useState("en-US");
   const [uiLanguage, setUiLanguage] = useState(() => localStorage.getItem("intopet.uiLanguage") === "ta" ? "ta" : "en");
   const [showCompiler, setShowCompiler] = useState(false);
+  const [showPractice, setShowPractice] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [webSearch, setWebSearch] = useState(false);
+  const [initialChallengeSlug, setInitialChallengeSlug] = useState("");
+  const [practiceNavigationKey, setPracticeNavigationKey] = useState(0);
   const [voiceMode, setVoiceMode] = useState(false);
 
   const translate = (key) => t(uiLanguage, key);
@@ -126,15 +133,24 @@ export default function App() {
   }, [speech.startListening, uiLanguage]);
 
   // ---- send message
-  const send = useCallback(async (text) => {
+  const send = useCallback(async (text, options = {}) => {
     const content = text.trim();
     if (!content || loading) return;
+    const requestMode = options.mode || modeId;
+    const sessionId = options.newSession ? null : activeId;
+    const searchWeb = options.searchWeb ?? webSearch;
     setError("");
     setDraft("");
     setMessages((prev) => [...prev, { id: tempId.current--, role: "user", content }]);
     setLoading(true);
     try {
-      const res = await api.chat({ sessionId: activeId, message: content, mode: modeId, language: uiLanguage });
+      const res = await api.chat({
+        sessionId,
+        message: content,
+        mode: requestMode,
+        language: uiLanguage,
+        searchWeb,
+      });
       setActiveId(res.sessionId);
       setMessages((prev) => [...prev, res.reply]);
       refreshSessions();
@@ -147,7 +163,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [activeId, modeId, loading, refreshSessions, speech, listen, uiLanguage]);
+  }, [activeId, modeId, webSearch, loading, refreshSessions, speech, listen, uiLanguage]);
   sendRef.current = send;
 
   // ---- sessions
@@ -200,6 +216,40 @@ export default function App() {
       voiceRef.current = true;
       listen();
     }
+  };
+
+  const startInterview = (prompt) => {
+    setShowPractice(false);
+    setShowCompiler(false);
+    setModeId("interview");
+    setActiveId(null);
+    setMessages([]);
+    setDraft("");
+    setWebSearch(false);
+    sendRef.current?.(prompt, { mode: "interview", newSession: true, searchWeb: false });
+  };
+
+  const openSearchSession = async (id) => {
+    setShowSearch(false);
+    setShowPractice(false);
+    setShowCompiler(false);
+    await openSession(id);
+  };
+
+  const openSearchChallenge = (slug) => {
+    setShowSearch(false);
+    setShowCompiler(false);
+    setInitialChallengeSlug(slug);
+    setPracticeNavigationKey((value) => value + 1);
+    setShowPractice(true);
+  };
+
+  const askWithWebSearch = (query) => {
+    setShowSearch(false);
+    setShowPractice(false);
+    setShowCompiler(false);
+    setWebSearch(true);
+    sendRef.current?.(query, { searchWeb: true });
   };
 
   if (showSplash) {
@@ -279,8 +329,22 @@ export default function App() {
               <option value="en">English</option>
               <option value="ta">தமிழ்</option>
             </select>
-            <button className="pill" onClick={() => setShowCompiler((value) => !value)} aria-pressed={showCompiler}>
+            <button
+              className="pill"
+              onClick={() => { setShowCompiler((value) => !value); setShowPractice(false); }}
+              aria-pressed={showCompiler}
+            >
               <Code2 size={14} /> {translate(showCompiler ? "chat" : "compiler")}
+            </button>
+            <button
+              className="pill"
+              onClick={() => { setShowPractice((value) => !value); setShowCompiler(false); }}
+              aria-pressed={showPractice}
+            >
+              <GraduationCap size={15} /> {translate("practice")}
+            </button>
+            <button className="pill search-trigger" onClick={() => setShowSearch(true)} aria-label={translate("search")} title={translate("search")}>
+              <Search size={15} /><span>{translate("search")}</span>
             </button>
             {speech.speaking && (
               <button className="pill" onClick={speech.stopSpeaking}><VolumeX size={14} /> {translate("stopVoice")}</button>
@@ -294,7 +358,22 @@ export default function App() {
           </div>
         </header>
 
-        {showCompiler ? (
+        {error && (
+          <div className="error" role="alert">
+            {localizeError(error, uiLanguage)}
+            <button onClick={() => setError("")} aria-label={translate("dismiss")}>×</button>
+          </div>
+        )}
+
+        {showPractice ? (
+          <PracticeCenter
+            key={practiceNavigationKey}
+            language={uiLanguage}
+            onStartInterview={startInterview}
+            onError={setError}
+            initialChallengeSlug={initialChallengeSlug}
+          />
+        ) : showCompiler ? (
           <CompilerPanel language={uiLanguage} />
         ) : (
           <>
@@ -308,13 +387,6 @@ export default function App() {
               language={uiLanguage}
             />
 
-            {error && (
-              <div className="error" role="alert">
-                {localizeError(error, uiLanguage)}
-                <button onClick={() => setError("")} aria-label={translate("dismiss")}>×</button>
-              </div>
-            )}
-
             <Composer
               value={draft}
               onChange={setDraft}
@@ -323,11 +395,22 @@ export default function App() {
               listening={speech.listening}
               onMic={toggleMic}
               micSupported={speech.supportedSTT}
+              webSearch={webSearch}
+              onToggleWebSearch={() => setWebSearch((value) => !value)}
               t={translate}
             />
           </>
         )}
       </main>
+      {showSearch && (
+        <SearchPanel
+          language={uiLanguage}
+          onClose={() => setShowSearch(false)}
+          onOpenSession={openSearchSession}
+          onOpenChallenge={openSearchChallenge}
+          onAskWeb={askWithWebSearch}
+        />
+      )}
     </div>
   );
 }

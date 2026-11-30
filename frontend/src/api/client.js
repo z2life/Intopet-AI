@@ -55,4 +55,13 @@ export const api = {
   messages: (id) => request(`/sessions/${id}/messages`),
   deleteSession: (id) => request(`/sessions/${id}`, { method: "DELETE" }),
   chat: (payload) => request("/chat", { method: "POST", body: JSON.stringify(payload) }),
+  search: (payload) => request("/search", { method: "POST", body: JSON.stringify(payload) }),
+  practiceChallenges: () => request("/practice/challenges"),
+  submitChallenge: (slug, payload) => request(`/practice/challenges/${encodeURIComponent(slug)}/submit`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  }),
+  practiceTests: () => request("/practice/tests"),
+  startMockTest: (testId) => request(`/practice/tests/${encodeURIComponent(testId)}/start`, { method: "POST" }),
+  submitMockTest: (payload) => request("/practice/tests/submit", { method: "POST", body: JSON.stringify(payload) }),
 };

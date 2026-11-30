@@ -11,6 +11,7 @@ public record ChatRequestDto
 
     public string? Mode { get; init; }
     public string Language { get; init; } = "en";
+    public bool SearchWeb { get; init; }
 }
 
 public record ChatResponseDto(int SessionId, string Title, MessageDto Reply);

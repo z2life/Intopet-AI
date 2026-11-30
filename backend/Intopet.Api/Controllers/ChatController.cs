@@ -27,13 +27,22 @@ public class ChatController : ControllerBase
         {
             return NotFound(new { error = ex.Message });
         }
+        catch (SearchNotConfiguredException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             return StatusCode(502, new { error = ex.Message });
         }
         catch (HttpRequestException)
         {
-            return StatusCode(503, new { error = "Cannot reach the AI provider. Check your internet or Ai:BaseUrl." });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                error = request.SearchWeb
+                    ? "The web search provider or AI service is unavailable. Please try again later."
+                    : "Cannot reach the AI provider. Check your internet or Ai:BaseUrl."
+            });
         }
     }
 }

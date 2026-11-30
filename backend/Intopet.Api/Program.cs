@@ -75,6 +75,11 @@ builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.Configure<CodeRunnerOptions>(builder.Configuration.GetSection("CodeRunner"));
 builder.Services.AddHttpClient<ICodeRunnerService, Judge0CodeRunner>(client =>
     client.Timeout = TimeSpan.FromSeconds(35));
+builder.Services.Configure<SearchOptions>(builder.Configuration.GetSection("Search"));
+builder.Services.AddHttpClient<IWebSearchService, TavilySearchService>(client =>
+    client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddScoped<ICodingChallengeService, CodingChallengeService>();
+builder.Services.AddScoped<IMockTestService, MockTestService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -106,6 +111,36 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("challenge", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("mock-test", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("search", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
@@ -154,6 +189,20 @@ using (var scope = app.Services.CreateScope())
         "UNIQUE KEY `IX_password_reset_tokens_TokenHash` (`TokenHash`)," +
         "KEY `IX_password_reset_tokens_UserId` (`UserId`)," +
         "CONSTRAINT `FK_password_reset_tokens_app_users_UserId` FOREIGN KEY (`UserId`) REFERENCES `app_users` (`Id`) ON DELETE CASCADE" +
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+    await db.Database.ExecuteSqlRawAsync(
+        "CREATE TABLE IF NOT EXISTS `mock_test_attempts` (" +
+        "`Id` int NOT NULL AUTO_INCREMENT," +
+        "`OwnerUserId` int NOT NULL," +
+        "`TestId` varchar(80) NOT NULL," +
+        "`StartedAtUtc` datetime(6) NOT NULL," +
+        "`SubmittedAtUtc` datetime(6) NULL," +
+        "`Score` int NULL," +
+        "`TimedOut` tinyint(1) NOT NULL," +
+        "`AnswersJson` longtext NOT NULL," +
+        "PRIMARY KEY (`Id`)," +
+        "KEY `IX_mock_test_attempts_OwnerUserId_StartedAtUtc` (`OwnerUserId`, `StartedAtUtc`)," +
+        "CONSTRAINT `FK_mock_test_attempts_app_users_OwnerUserId` FOREIGN KEY (`OwnerUserId`) REFERENCES `app_users` (`Id`) ON DELETE CASCADE" +
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
     var ownerColumnCount = await db.Database.SqlQueryRaw<int>(

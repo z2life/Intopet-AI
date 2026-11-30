@@ -1,7 +1,18 @@
 import { useEffect, useRef } from "react";
-import { ArrowUp, Mic, Square } from "lucide-react";
+import { ArrowUp, Mic, Search, Square } from "lucide-react";
 
-export default function Composer({ value, onChange, onSend, disabled, listening, onMic, micSupported, t }) {
+export default function Composer({
+  value,
+  onChange,
+  onSend,
+  disabled,
+  listening,
+  onMic,
+  micSupported,
+  webSearch,
+  onToggleWebSearch,
+  t,
+}) {
   const ref = useRef(null);
 
   // auto-grow textarea
@@ -32,6 +43,16 @@ export default function Composer({ value, onChange, onSend, disabled, listening,
           aria-label={t("message")}
         />
         <button
+          className={`icon-btn web-search ${webSearch ? "on" : ""}`}
+          type="button"
+          onClick={onToggleWebSearch}
+          aria-label={t(webSearch ? "webSearchOn" : "webSearch")}
+          aria-pressed={webSearch}
+          title={t(webSearch ? "webSearchOn" : "webSearch")}
+        >
+          <Search size={17} />
+        </button>
+        <button
           className={`icon-btn mic ${listening ? "on" : ""}`}
           onClick={onMic}
           disabled={!micSupported}
@@ -49,6 +70,7 @@ export default function Composer({ value, onChange, onSend, disabled, listening,
           <ArrowUp size={18} />
         </button>
       </div>
+      {webSearch && <p className="composer-disclosure">{t("webSearchDisclosure")}</p>}
     </div>
   );
 }

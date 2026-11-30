@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<MockTestAttempt> MockTestAttempts => Set<MockTestAttempt>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -49,6 +50,16 @@ public class AppDbContext : DbContext
             e.HasOne(x => x.Session).WithMany(s => s.Messages)
              .HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.SessionId);
+        });
+
+        b.Entity<MockTestAttempt>(e =>
+        {
+            e.ToTable("mock_test_attempts");
+            e.Property(x => x.TestId).HasMaxLength(80).IsRequired();
+            e.Property(x => x.AnswersJson).HasColumnType("longtext").IsRequired();
+            e.HasIndex(x => new { x.OwnerUserId, x.StartedAtUtc });
+            e.HasOne(x => x.OwnerUser).WithMany().HasForeignKey(x => x.OwnerUserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
