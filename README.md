@@ -23,8 +23,8 @@ Intopet-AI/
 1. MySQL: create password for root, put it in `appsettings.json` -> ConnectionStrings:Default
 2. Free AI key: https://console.groq.com/keys  -> set Ai:ApiKey
    (store safely: `dotnet user-secrets init` then `dotnet user-secrets set "Ai:ApiKey" "gsk_..."`)
-3. Backend:  `cd backend/Intopet.Api && dotnet restore && dotnet run`   (http://localhost:5080/swagger)
-4. Frontend: `cd frontend && npm install && npm run dev`               (http://localhost:5173)
+3. Backend:  `cd backend/Intopet.Api && dotnet restore && dotnet run --launch-profile Intopet.Api`   (http://localhost:5080/swagger)
+4. Frontend: `cd frontend && npm install && npm run dev`               (http://localhost:5173). In development, Vite proxies `/api` to the backend so sign-in cookies and CSRF tokens stay same-origin.
 
 ## Accounts and Render
 - Users can register and sign in with email and a password of at least 12 characters. Authentication uses secure HTTP-only cookies; there is no OTP or JWT flow.
