@@ -2,6 +2,7 @@ using Intopet.Api.Data;
 using Intopet.Api.Models;
 using Intopet.Api.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,17 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseMySql(cs, new MySqlServerVersion(new Version(8, 0, 36))));
 
 var isDevelopment = builder.Environment.IsDevelopment();
+if (!isDevelopment)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.ForwardLimit = 1;
+    });
+}
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -68,6 +80,9 @@ builder.Services.AddCors(o => o.AddPolicy("web",
     p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+    app.UseForwardedHeaders();
 
 // Create tables on first run and add account ownership to existing chat databases.
 using (var scope = app.Services.CreateScope())
