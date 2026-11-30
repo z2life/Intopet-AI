@@ -255,10 +255,12 @@ export default function App() {
 
       <main className="main">
         <header className="topbar">
-          <button className="icon-btn menu" onClick={() => setSidebarOpen(true)} aria-label={translate("openMenu")}>
-            <Menu size={18} />
-          </button>
-          <ModeBar modes={localizedModes} value={modeId} onChange={setModeId} t={translate} />
+          <div className="topbar-main">
+            <button className="icon-btn menu" onClick={() => setSidebarOpen(true)} aria-label={translate("openMenu")}>
+              <Menu size={18} />
+            </button>
+            <ModeBar modes={localizedModes} value={modeId} onChange={setModeId} t={translate} />
+          </div>
           <div className="topbar-right">
             <div className="account-chip" title={user.email}>
               <span className="account-avatar" aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
