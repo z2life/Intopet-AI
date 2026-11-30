@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AudioLines, Code2, GraduationCap, LogOut, Menu, Search, VolumeX } from "lucide-react";
+import { AudioLines, Code2, GraduationCap, LogOut, Menu, Search, Settings2, VolumeX } from "lucide-react";
 import { api } from "./api/client.js";
 import { useSpeech } from "./hooks/useSpeech.js";
 import { localizeError, localizeMode, t } from "./i18n.js";
@@ -312,49 +312,62 @@ export default function App() {
             <ModeBar modes={localizedModes} value={modeId} onChange={setModeId} t={translate} />
           </div>
           <div className="topbar-right">
-            <div className="account-chip" title={user.email}>
-              <span className="account-avatar" aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
-              <span className="account-email">{user.email}</span>
-            </div>
-            <select className="lang" value={lang} onChange={(e) => setLang(e.target.value)} aria-label={translate("voiceLanguage")}>
-              {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-            </select>
-            <select
-              className="lang"
-              value={uiLanguage}
-              onChange={(event) => setUiLanguage(event.target.value)}
-              aria-label={translate("language")}
-              title={translate("language")}
-            >
-              <option value="en">English</option>
-              <option value="ta">தமிழ்</option>
-            </select>
             <button
-              className="pill"
+              className="pill tool-pill"
               onClick={() => { setShowCompiler((value) => !value); setShowPractice(false); }}
               aria-pressed={showCompiler}
+              aria-label={translate(showCompiler ? "chat" : "compiler")}
             >
-              <Code2 size={14} /> {translate(showCompiler ? "chat" : "compiler")}
+              <Code2 size={14} /><span>{translate(showCompiler ? "chat" : "compiler")}</span>
             </button>
             <button
-              className="pill"
+              className="pill tool-pill"
               onClick={() => { setShowPractice((value) => !value); setShowCompiler(false); }}
               aria-pressed={showPractice}
+              aria-label={translate("practice")}
             >
-              <GraduationCap size={15} /> {translate("practice")}
+              <GraduationCap size={15} /><span>{translate("practice")}</span>
             </button>
-            <button className="pill search-trigger" onClick={() => setShowSearch(true)} aria-label={translate("search")} title={translate("search")}>
+            <button className="pill tool-pill search-trigger" onClick={() => setShowSearch(true)} aria-label={translate("search")} title={translate("search")}>
               <Search size={15} /><span>{translate("search")}</span>
             </button>
-            {speech.speaking && (
-              <button className="pill" onClick={speech.stopSpeaking}><VolumeX size={14} /> {translate("stopVoice")}</button>
-            )}
-            <button className={`pill voice ${voiceMode ? "on" : ""}`} onClick={toggleVoiceMode} aria-pressed={voiceMode}>
-              <AudioLines size={14} /> {voiceMode ? translate("voiceChatOn") : translate("voiceChat")}
-            </button>
-            <button className="pill sign-out" onClick={signOut} aria-label={translate("signOut")} title={translate("signOut")}>
-              <LogOut size={14} /><span>{translate("signOut")}</span>
-            </button>
+            <details className="preferences">
+              <summary className="pill preferences-trigger">
+                <Settings2 size={15} /><span>{translate("settings")}</span>
+              </summary>
+              <div className="preferences-menu" aria-label={translate("settings")}>
+                <label className="preferences-field">
+                  <span>{translate("language")}</span>
+                  <select className="lang" value={uiLanguage} onChange={(event) => setUiLanguage(event.target.value)}>
+                    <option value="en">English</option>
+                    <option value="ta">தமிழ்</option>
+                  </select>
+                </label>
+                <label className="preferences-field">
+                  <span>{translate("voiceLanguage")}</span>
+                  <select className="lang" value={lang} onChange={(event) => setLang(event.target.value)}>
+                    {LANGS.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+                  </select>
+                </label>
+                <div className="preferences-account">
+                  <span className="account-avatar" aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
+                  <span title={user.email}>{user.email}</span>
+                </div>
+                <div className="preferences-actions">
+                  <button className={`pill voice ${voiceMode ? "on" : ""}`} onClick={toggleVoiceMode} aria-pressed={voiceMode}>
+                    <AudioLines size={14} /> {voiceMode ? translate("voiceChatOn") : translate("voiceChat")}
+                  </button>
+                  {speech.speaking && (
+                    <button className="pill" onClick={speech.stopSpeaking}>
+                      <VolumeX size={14} /> {translate("stopVoice")}
+                    </button>
+                  )}
+                  <button className="pill sign-out" onClick={signOut} aria-label={translate("signOut")}>
+                    <LogOut size={14} /><span>{translate("signOut")}</span>
+                  </button>
+                </div>
+              </div>
+            </details>
           </div>
         </header>
 

@@ -195,6 +195,7 @@ using (var scope = app.Services.CreateScope())
         "`Id` int NOT NULL AUTO_INCREMENT," +
         "`OwnerUserId` int NOT NULL," +
         "`TestId` varchar(80) NOT NULL," +
+        "`QuestionIds` varchar(255) NOT NULL DEFAULT ''," +
         "`StartedAtUtc` datetime(6) NOT NULL," +
         "`SubmittedAtUtc` datetime(6) NULL," +
         "`Score` int NULL," +
@@ -204,6 +205,13 @@ using (var scope = app.Services.CreateScope())
         "KEY `IX_mock_test_attempts_OwnerUserId_StartedAtUtc` (`OwnerUserId`, `StartedAtUtc`)," +
         "CONSTRAINT `FK_mock_test_attempts_app_users_OwnerUserId` FOREIGN KEY (`OwnerUserId`) REFERENCES `app_users` (`Id`) ON DELETE CASCADE" +
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+    var questionIdsColumnCount = await db.Database.SqlQueryRaw<int>(
+        "SELECT COUNT(*) AS `Value` FROM INFORMATION_SCHEMA.COLUMNS " +
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mock_test_attempts' AND COLUMN_NAME = 'QuestionIds'")
+        .SingleAsync();
+    if (questionIdsColumnCount == 0)
+        await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE `mock_test_attempts` ADD COLUMN `QuestionIds` varchar(255) NOT NULL DEFAULT '';");
 
     var ownerColumnCount = await db.Database.SqlQueryRaw<int>(
         "SELECT COUNT(*) AS `Value` FROM INFORMATION_SCHEMA.COLUMNS " +

@@ -22,11 +22,17 @@ public record ChallengeSubmissionDto(
     string Status,
     int Passed,
     int Total,
+    int ScorePercent,
     IReadOnlyList<ChallengeTestResultDto> Results);
 
 public record MockTestSummaryDto(string Id, string Title, string Description, int DurationSeconds, int QuestionCount);
 
-public record MockTestQuestionDto(string Id, string Prompt, IReadOnlyDictionary<string, string> Options);
+public record MockTestQuestionDto(
+    string Id,
+    string Category,
+    string Difficulty,
+    string Prompt,
+    IReadOnlyDictionary<string, string> Options);
 
 public record MockTestAttemptDto(
     int AttemptId,
@@ -41,6 +47,8 @@ public record MockTestSubmitRequestDto(
 
 public record MockTestQuestionResultDto(
     string Id,
+    string Category,
+    string Difficulty,
     bool Correct,
     string CorrectAnswer,
     string Explanation);
@@ -48,5 +56,16 @@ public record MockTestQuestionResultDto(
 public record MockTestResultDto(
     int Score,
     int Total,
+    int ScorePercent,
+    int Unanswered,
     bool TimedOut,
     IReadOnlyList<MockTestQuestionResultDto> Questions);
+
+public record MockTestHistoryDto(
+    int AttemptId,
+    int Score,
+    int Total,
+    int ScorePercent,
+    bool TimedOut,
+    DateTime StartedAtUtc,
+    DateTime SubmittedAtUtc);

@@ -56,6 +56,7 @@ public class AppDbContext : DbContext
         {
             e.ToTable("mock_test_attempts");
             e.Property(x => x.TestId).HasMaxLength(80).IsRequired();
+            e.Property(x => x.QuestionIds).HasMaxLength(255).IsRequired();
             e.Property(x => x.AnswersJson).HasColumnType("longtext").IsRequired();
             e.HasIndex(x => new { x.OwnerUserId, x.StartedAtUtc });
             e.HasOne(x => x.OwnerUser).WithMany().HasForeignKey(x => x.OwnerUserId)

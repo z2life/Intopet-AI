@@ -62,6 +62,7 @@ export const api = {
     body: JSON.stringify(payload),
   }),
   practiceTests: () => request("/practice/tests"),
+  practiceTestHistory: () => request("/practice/tests/history"),
   startMockTest: (testId) => request(`/practice/tests/${encodeURIComponent(testId)}/start`, { method: "POST" }),
   submitMockTest: (payload) => request("/practice/tests/submit", { method: "POST", body: JSON.stringify(payload) }),
 };

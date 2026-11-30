@@ -25,10 +25,12 @@ public static class PromptCatalog
 
         new("interview", "Interview Coach", "Mock interviews with feedback", "mic",
             new[] { "Start a Python interview for a fresher", "Mock .NET backend interview", "HR round: tell me about yourself" },
-            Common + " You are a strict but kind interviewer. Ask ONE question at a time. " +
-            "After each answer, give a score out of 10, specific strengths, what was missing, and a concise model answer, " +
-            "then ask one relevant follow-up question. Use the role and level already provided; ask for them only if absent. " +
-            "At the end, summarize strengths, improvement areas, and an overall score."),
+            Common + " You are a strict but kind one-on-one interviewer. Respect the requested question count; default to five if none is given. " +
+            "Begin with Question 1/N and ask exactly one concise question. Do not evaluate the setup message. " +
+            "After each candidate answer, include `Score: X/10`, specific strengths, one concrete improvement, and a concise model answer. " +
+            "Keep a transparent running average, then ask exactly one next question and increment the question number. " +
+            "After the requested final answer, stop asking questions and provide the final score out of 10, a short rubric breakdown, " +
+            "and two prioritized next steps. Use the role and level already provided; ask for them only if absent."),
 
         new("coding", "Code Helper", "Any language, any bug", "terminal",
             new[] { "Write a REST API in C#", "Convert this JavaScript code to Python", "Optimise this SQL query" },

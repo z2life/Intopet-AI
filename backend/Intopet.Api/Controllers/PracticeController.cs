@@ -62,6 +62,14 @@ public sealed class PracticeController : ControllerBase
     public ActionResult<IReadOnlyList<MockTestSummaryDto>> GetTests() =>
         Ok(new[] { MockTestCatalog.Summary });
 
+    [HttpGet("tests/history")]
+    public async Task<ActionResult<IReadOnlyList<MockTestHistoryDto>>> GetTestHistory(
+        CancellationToken cancellationToken)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return Ok(await _tests.GetHistoryAsync(userId, cancellationToken));
+    }
+
     [HttpPost("tests/{testId}/start")]
     [EnableRateLimiting("mock-test")]
     public async Task<ActionResult<MockTestAttemptDto>> StartTest(

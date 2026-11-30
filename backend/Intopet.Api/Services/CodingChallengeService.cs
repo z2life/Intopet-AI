@@ -16,6 +16,7 @@ public sealed class CodingChallengeService : ICodingChallengeService
         var challenge = CodingChallengeCatalog.Find(slug)
                         ?? throw new KeyNotFoundException("Coding challenge not found.");
         var results = new List<ChallengeTestResultDto>();
+        string? failureStatus = null;
 
         for (var index = 0; index < challenge.TestCases.Count; index++)
         {
@@ -32,16 +33,16 @@ public sealed class CodingChallengeService : ICodingChallengeService
                          NormalizeOutput(output) == NormalizeOutput(test.ExpectedOutput);
             var error = run.Error ?? run.CompileOutput ?? run.Message;
             results.Add(new ChallengeTestResultDto(index + 1, passed, output, error));
-
-            if (!passed)
-                return new ChallengeSubmissionDto(
-                    run.Status == "Accepted" ? "Wrong Answer" : run.Status,
-                    results.Count(result => result.Passed),
-                    challenge.TestCases.Count,
-                    results);
+            if (!passed && run.Status != "Accepted")
+                failureStatus ??= run.Status;
         }
 
-        return new ChallengeSubmissionDto("Accepted", results.Count, challenge.TestCases.Count, results);
+        var passedCount = results.Count(result => result.Passed);
+        var scorePercent = (int)Math.Round(passedCount * 100d / challenge.TestCases.Count);
+        var status = passedCount == challenge.TestCases.Count
+            ? "Accepted"
+            : failureStatus ?? "Wrong Answer";
+        return new ChallengeSubmissionDto(status, passedCount, challenge.TestCases.Count, scorePercent, results);
     }
 
     private static string NormalizeOutput(string value) =>

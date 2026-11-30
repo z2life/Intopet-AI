@@ -84,11 +84,12 @@ export default function PracticeCenter({ language, onStartInterview, onError, in
 function InterviewSetup({ language, onStartInterview }) {
   const [role, setRole] = useState("");
   const [level, setLevel] = useState("Entry level");
+  const [questionCount, setQuestionCount] = useState("5");
   const tr = (key) => t(language, key);
 
   const start = (event) => {
     event.preventDefault();
-    const prompt = `Conduct a one-on-one mock interview. Role: ${role.trim()}. Candidate experience level: ${level}. Start with your first interview question.`;
+    const prompt = `Start a ${questionCount}-question one-on-one mock interview for the role "${role.trim()}" at ${level} level. Begin with question 1 of ${questionCount}; do not evaluate this setup message. After each answer, score it out of 10, give specific strengths, one concrete improvement, a concise model answer, and a transparent running average. Ask exactly one next question each time. After question ${questionCount}, stop asking questions and give a final score out of 10, a short rubric breakdown, and two prioritized next steps.`;
     onStartInterview(prompt);
   };
 
@@ -116,6 +117,14 @@ function InterviewSetup({ language, onStartInterview }) {
             <option value="Entry level">{tr("entryLevel")}</option>
             <option value="Mid level">{tr("midLevel")}</option>
             <option value="Senior">{tr("seniorLevel")}</option>
+          </select>
+        </label>
+        <label>
+          <span>{tr("interviewLength")}</span>
+          <select value={questionCount} onChange={(event) => setQuestionCount(event.target.value)}>
+            <option value="5">5 {tr("questions")}</option>
+            <option value="8">8 {tr("questions")}</option>
+            <option value="10">10 {tr("questions")}</option>
           </select>
         </label>
         <div className="interview-benefits">
@@ -258,6 +267,7 @@ function CodingPractice({ language, onError, initialChallengeSlug }) {
               <div className="challenge-result-heading">
                 {submission.status === "Accepted" ? <CircleCheck size={20} /> : <CircleX size={20} />}
                 <strong>{localizeRunStatus(submission.status, language)}</strong>
+                <span className="challenge-score">{submission.scorePercent}%</span>
                 <span>{submission.passed}/{submission.total} {tr("casesPassed")}</span>
               </div>
               {submission.results.map((result) => (
@@ -277,6 +287,7 @@ function CodingPractice({ language, onError, initialChallengeSlug }) {
 
 function TimedMockTest({ language, onError }) {
   const [test, setTest] = useState(null);
+  const [history, setHistory] = useState([]);
   const [attempt, setAttempt] = useState(null);
   const [answers, setAnswers] = useState({});
   const [index, setIndex] = useState(0);
@@ -289,8 +300,12 @@ function TimedMockTest({ language, onError }) {
 
   useEffect(() => {
     let active = true;
-    api.practiceTests()
-      .then((tests) => { if (active) setTest(tests[0] || null); })
+    Promise.all([api.practiceTests(), api.practiceTestHistory()])
+      .then(([tests, attempts]) => {
+        if (!active) return;
+        setTest(tests[0] || null);
+        setHistory(attempts);
+      })
       .catch((error) => onError(localizeError(error.message, language)))
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -300,7 +315,9 @@ function TimedMockTest({ language, onError }) {
     if (!attempt || submitting || result) return;
     setSubmitting(true);
     try {
-      setResult(await api.submitMockTest({ attemptId: attempt.attemptId, answers }));
+      const submitted = await api.submitMockTest({ attemptId: attempt.attemptId, answers });
+      setResult(submitted);
+      setHistory(await api.practiceTestHistory());
     } catch (error) {
       onError(localizeError(error.message, language));
     } finally {
@@ -310,13 +327,12 @@ function TimedMockTest({ language, onError }) {
 
   useEffect(() => {
     if (!attempt || result) return undefined;
-    const timer = window.setInterval(() => setRemaining((value) => {
-      if (value <= 1) {
-        window.clearInterval(timer);
-        return 0;
-      }
-      return value - 1;
-    }), 1000);
+    const updateRemaining = () => {
+      const elapsed = Math.floor((Date.now() - new Date(attempt.startedAtUtc).getTime()) / 1000);
+      setRemaining(Math.max(0, attempt.durationSeconds - elapsed));
+    };
+    updateRemaining();
+    const timer = window.setInterval(updateRemaining, 1000);
     return () => window.clearInterval(timer);
   }, [attempt, result]);
 
@@ -358,7 +374,20 @@ function TimedMockTest({ language, onError }) {
             <div className="test-facts">
               <span><Clock3 size={15} /> {Math.ceil(test.durationSeconds / 60)} {tr("minutes")}</span>
               <span><GraduationCap size={15} /> {test.questionCount} {tr("questions")}</span>
+              <span><RotateCcw size={15} /> {tr("freshQuestionsEachTime")}</span>
             </div>
+            {history.length > 0 && (
+              <section className="test-history" aria-label={tr("recentScores")}>
+                <h3>{tr("recentScores")}</h3>
+                {history.slice(0, 5).map((item) => (
+                  <div className="test-history-item" key={item.attemptId}>
+                    <span>{new Date(item.submittedAtUtc).toLocaleDateString(language === "ta" ? "ta-IN" : "en-US")}</span>
+                    <strong>{item.scorePercent}%</strong>
+                    <span>{item.score}/{item.total}</span>
+                  </div>
+                ))}
+              </section>
+            )}
             <button className="practice-primary" type="button" onClick={start} disabled={loading}>
               <Play size={15} /> {tr("startTest")}
             </button>
@@ -369,16 +398,40 @@ function TimedMockTest({ language, onError }) {
   }
 
   if (result) {
+    const categoryScores = result.questions.reduce((scores, question) => {
+      const current = scores[question.category] || { correct: 0, total: 0 };
+      current.total += 1;
+      if (question.correct) current.correct += 1;
+      scores[question.category] = current;
+      return scores;
+    }, {});
     return (
       <div className="test-result-card">
         <span className="test-score-icon"><Trophy size={22} /></span>
         <p className="practice-eyebrow">{tr(result.timedOut ? "testTimeEnded" : "testComplete")}</p>
-        <h2>{result.score} <span>/ {result.total}</span></h2>
-        <p>{tr("answersCorrect")}</p>
+        <h2>{result.scorePercent}<span>%</span></h2>
+        <p className="test-score-detail">{result.score} / {result.total} {tr("answersCorrect")} · {tr(result.scorePercent >= 85 ? "excellent" : result.scorePercent >= 70 ? "goodResult" : "keepPracticing")}</p>
+        <div className="test-score-stats">
+          <span><strong>{result.score}</strong>{tr("correct")}</span>
+          <span><strong>{result.total - result.score - result.unanswered}</strong>{tr("incorrect")}</span>
+          <span><strong>{result.unanswered}</strong>{tr("unanswered")}</span>
+        </div>
+        <section className="test-breakdown" aria-label={tr("topicBreakdown")}>
+          <h3>{tr("topicBreakdown")}</h3>
+          {Object.entries(categoryScores).map(([category, score]) => (
+            <div className="topic-score" key={category}>
+              <span>{tr(categoryKey(category))}</span>
+              <span>{score.correct}/{score.total}</span>
+              <div className="topic-progress"><span style={{ width: `${(score.correct / score.total) * 100}%` }} /></div>
+            </div>
+          ))}
+        </section>
         <div className="test-review">
           {result.questions.map((question, questionIndex) => (
             <article key={question.id} className={question.correct ? "correct" : "incorrect"}>
-              <strong>{tr("question")} {questionIndex + 1} · {question.correct ? tr("correct") : tr("reviewAnswer")}</strong>
+              <strong>
+                {tr("question")} {questionIndex + 1} · {tr(categoryKey(question.category))} · {question.difficulty} · {question.correct ? tr("correct") : tr("reviewAnswer")}
+              </strong>
               {!question.correct && <p>{tr("correctAnswer")}: {question.correctAnswer}</p>}
               <p>{question.explanation}</p>
             </article>
@@ -443,6 +496,16 @@ function TimedMockTest({ language, onError }) {
       </div>
     </div>
   );
+}
+
+function categoryKey(category) {
+  return ({
+    Algorithms: "algorithms",
+    "Data Structures": "dataStructures",
+    "Web & HTTP": "webAndHttp",
+    Databases: "databases",
+    Git: "versionControl",
+  })[category] || category;
 }
 
 function formatTime(seconds) {
