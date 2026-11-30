@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowUp, Mic, Square } from "lucide-react";
 
-export default function Composer({ value, onChange, onSend, disabled, listening, onMic, micSupported }) {
+export default function Composer({ value, onChange, onSend, disabled, listening, onMic, micSupported, t }) {
   const ref = useRef(null);
 
   // auto-grow textarea
@@ -28,15 +28,15 @@ export default function Composer({ value, onChange, onSend, disabled, listening,
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={listening ? "Listening… speak now" : "Ask anything. Shift + Enter for a new line"}
-          aria-label="Message"
+          placeholder={listening ? t("listeningPlaceholder") : t("messagePlaceholder")}
+          aria-label={t("message")}
         />
         <button
           className={`icon-btn mic ${listening ? "on" : ""}`}
           onClick={onMic}
           disabled={!micSupported}
-          aria-label={listening ? "Stop listening" : "Start voice input"}
-          title={micSupported ? "Voice input" : "Voice input needs Chrome or Edge"}
+          aria-label={listening ? t("stopListening") : t("startVoiceInput")}
+          title={micSupported ? t("voiceInput") : t("voiceInputBrowser")}
         >
           {listening ? <Square size={16} /> : <Mic size={18} />}
         </button>
@@ -44,7 +44,7 @@ export default function Composer({ value, onChange, onSend, disabled, listening,
           className="icon-btn send"
           onClick={() => value.trim() && onSend(value)}
           disabled={disabled || !value.trim()}
-          aria-label="Send message"
+          aria-label={t("sendMessage")}
         >
           <ArrowUp size={18} />
         </button>

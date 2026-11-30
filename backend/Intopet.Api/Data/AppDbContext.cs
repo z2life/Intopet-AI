@@ -10,6 +10,7 @@ public class AppDbContext : DbContext
     public DbSet<ChatSession> Sessions => Set<ChatSession>();
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -20,6 +21,15 @@ public class AppDbContext : DbContext
             e.Property(x => x.NormalizedEmail).HasMaxLength(254).IsRequired();
             e.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
             e.HasIndex(x => x.NormalizedEmail).IsUnique().HasDatabaseName("IX_app_users_NormalizedEmail");
+        });
+
+        b.Entity<PasswordResetToken>(e =>
+        {
+            e.ToTable("password_reset_tokens");
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => x.UserId);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<ChatSession>(e =>

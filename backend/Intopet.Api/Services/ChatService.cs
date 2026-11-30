@@ -54,7 +54,8 @@ public class ChatService : IChatService
             .ToListAsync(ct);
 
         // 4. ask the AI
-        var reply = await _ai.GetReplyAsync(PromptCatalog.GetSystemPrompt(mode), history, ct);
+        var responseLanguage = req.Language == "ta" ? "ta" : "en";
+        var reply = await _ai.GetReplyAsync(PromptCatalog.GetSystemPrompt(mode, responseLanguage), history, ct);
 
         // 5. save assistant reply
         var botMsg = new ChatMessage { SessionId = session.Id, Role = "assistant", Content = reply };

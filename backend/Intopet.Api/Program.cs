@@ -1,9 +1,12 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Intopet.Api.Data;
 using Intopet.Api.Models;
 using Intopet.Api.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,7 +29,7 @@ if (!isDevelopment)
 {
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
-        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         options.KnownNetworks.Clear();
         options.KnownProxies.Clear();
         options.ForwardLimit = 1;
@@ -67,6 +70,47 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SameSite = isDevelopment ? SameSiteMode.Lax : SameSiteMode.None;
 });
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.Configure<CodeRunnerOptions>(builder.Configuration.GetSection("CodeRunner"));
+builder.Services.AddHttpClient<ICodeRunnerService, Judge0CodeRunner>(client =>
+    client.Timeout = TimeSpan.FromSeconds(35));
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("password-reset", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("compiler", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 // AI
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection("Ai"));
@@ -99,6 +143,18 @@ using (var scope = app.Services.CreateScope())
         "PRIMARY KEY (`Id`)," +
         "UNIQUE KEY `IX_app_users_NormalizedEmail` (`NormalizedEmail`)" +
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+    await db.Database.ExecuteSqlRawAsync(
+        "CREATE TABLE IF NOT EXISTS `password_reset_tokens` (" +
+        "`Id` int NOT NULL AUTO_INCREMENT," +
+        "`UserId` int NOT NULL," +
+        "`TokenHash` varchar(64) NOT NULL," +
+        "`CreatedAtUtc` datetime(6) NOT NULL," +
+        "`ExpiresAtUtc` datetime(6) NOT NULL," +
+        "PRIMARY KEY (`Id`)," +
+        "UNIQUE KEY `IX_password_reset_tokens_TokenHash` (`TokenHash`)," +
+        "KEY `IX_password_reset_tokens_UserId` (`UserId`)," +
+        "CONSTRAINT `FK_password_reset_tokens_app_users_UserId` FOREIGN KEY (`UserId`) REFERENCES `app_users` (`Id`) ON DELETE CASCADE" +
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
     var ownerColumnCount = await db.Database.SqlQueryRaw<int>(
         "SELECT COUNT(*) AS `Value` FROM INFORMATION_SCHEMA.COLUMNS " +
@@ -120,6 +176,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors("web");
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();

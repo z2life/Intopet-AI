@@ -10,6 +10,7 @@ public record ChatRequestDto
     public string Message { get; init; } = "";
 
     public string? Mode { get; init; }
+    public string Language { get; init; } = "en";
 }
 
 public record ChatResponseDto(int SessionId, string Title, MessageDto Reply);

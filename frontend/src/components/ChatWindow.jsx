@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
 
-export default function ChatWindow({ messages, loading, mode, onStarter, onSpeak }) {
+export default function ChatWindow({ messages, loading, mode, onStarter, onSpeak, t }) {
   const endRef = useRef(null);
   const trackPointer = (event) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -17,9 +17,9 @@ export default function ChatWindow({ messages, loading, mode, onStarter, onSpeak
   if (messages.length === 0 && !loading) {
     return (
       <div className="empty">
-        <div className="empty-kicker"><Sparkles size={14} /> YOUR AI WORKSPACE</div>
-        <h1>{mode ? mode.name : "What would you like to explore?"}</h1>
-        <p>{mode ? mode.description : "A thoughtful companion for learning, creating, and moving forward."}</p>
+        <div className="empty-kicker"><Sparkles size={14} /> {t("workspace")}</div>
+        <h1>{mode ? mode.name : t("explore")}</h1>
+        <p>{mode ? mode.description : t("workspaceDescription")}</p>
         <div className="starters">
           {(mode?.starters || []).map((s) => (
             <button key={s} className="starter" onClick={() => onStarter(s)} onPointerMove={trackPointer}>
@@ -27,7 +27,7 @@ export default function ChatWindow({ messages, loading, mode, onStarter, onSpeak
             </button>
           ))}
         </div>
-        <p className="empty-hint">Choose a prompt to begin, or write your own below.</p>
+        <p className="empty-hint">{t("beginPrompt")}</p>
       </div>
     );
   }
@@ -36,12 +36,12 @@ export default function ChatWindow({ messages, loading, mode, onStarter, onSpeak
     <div className="messages" aria-live="polite">
       <div className="messages-inner">
         {messages.map((m) => (
-          <MessageBubble key={m.id} message={m} onSpeak={onSpeak} />
+          <MessageBubble key={m.id} message={m} onSpeak={onSpeak} t={t} />
         ))}
         {loading && (
           <div className="msg bot">
             <span className="avatar" aria-hidden="true">i</span>
-            <div className="typing" aria-label="Intopet is thinking"><i /><i /><i /></div>
+            <div className="typing" aria-label={t("thinking")}><i /><i /><i /></div>
           </div>
         )}
         <div ref={endRef} />

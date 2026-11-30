@@ -1,8 +1,8 @@
 import { ModeIcon } from "./icons.jsx";
 
-export default function ModeBar({ modes, value, onChange }) {
+export default function ModeBar({ modes, value, onChange, t }) {
   return (
-    <div className="modebar" role="tablist" aria-label="AI agent">
+    <div className="modebar" role="tablist" aria-label={t("aiAgent")}>
       {modes.map((m) => (
         <button
           key={m.id}

@@ -1,6 +1,6 @@
 import { MessageSquarePlus, Trash2 } from "lucide-react";
 
-export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete, open, onClose }) {
+export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete, open, onClose, t }) {
   return (
     <>
       <aside className={`sidebar ${open ? "open" : ""}`}>
@@ -10,17 +10,17 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
         </div>
 
         <button className="btn-new" onClick={() => { onNew(); onClose(); }}>
-          <MessageSquarePlus size={16} /> New chat
+          <MessageSquarePlus size={16} /> {t("newChat")}
         </button>
 
-        <nav className="history" aria-label="Chat history">
-          {sessions.length === 0 && <p className="history-empty">Your conversations will appear here.</p>}
+        <nav className="history" aria-label={t("chatHistory")}>
+          {sessions.length === 0 && <p className="history-empty">{t("historyEmpty")}</p>}
           {sessions.map((s) => (
             <div key={s.id} className={`history-item ${s.id === activeId ? "active" : ""}`}>
               <button className="history-title" onClick={() => { onSelect(s.id); onClose(); }} title={s.title}>
                 {s.title}
               </button>
-              <button className="history-del" onClick={() => onDelete(s.id)} aria-label={`Delete ${s.title}`}>
+              <button className="history-del" onClick={() => onDelete(s.id)} aria-label={`${t("deleteChat")} ${s.title}`}>
                 <Trash2 size={14} />
               </button>
             </div>
@@ -29,7 +29,7 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
         <div className="sidebar-footer">
           <span className="sidebar-footer-mark" aria-hidden="true">CI</span>
           <div>
-            <span className="sidebar-footer-label">DEVELOPED BY</span>
+            <span className="sidebar-footer-label">{t("developedBy").toUpperCase()}</span>
             <strong>Coolman Innovations</strong>
             <small>Mohamed Alijas</small>
           </div>

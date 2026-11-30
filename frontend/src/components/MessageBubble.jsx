@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Check, Copy, Volume2 } from "lucide-react";
 
-function CodeBlock({ className, children }) {
+function CodeBlock({ className, children, t }) {
   const [copied, setCopied] = useState(false);
   const lang = /language-(\w+)/.exec(className || "")?.[1] || "code";
   const text = String(children).replace(/\n$/, "");
@@ -18,8 +18,8 @@ function CodeBlock({ className, children }) {
     <div className="codeblock">
       <div className="codeblock-head">
         <span>{lang}</span>
-        <button onClick={copy} aria-label="Copy code">
-          {copied ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy</>}
+        <button onClick={copy} aria-label={t("copyCode")}>
+          {copied ? <><Check size={13} /> {t("copied")}</> : <><Copy size={13} /> {t("copyCode")}</>}
         </button>
       </div>
       <pre><code>{text}</code></pre>
@@ -27,15 +27,17 @@ function CodeBlock({ className, children }) {
   );
 }
 
-const components = {
-  code({ inline, className, children, ...rest }) {
+const markdownComponents = (t) => ({
+  code({ className, children, ...rest }) {
     const isBlock = /language-/.test(className || "") || String(children).includes("\n");
-    return isBlock ? <CodeBlock className={className}>{children}</CodeBlock> : <code className="inline-code" {...rest}>{children}</code>;
+    return isBlock
+      ? <CodeBlock className={className} t={t}>{children}</CodeBlock>
+      : <code className="inline-code" {...rest}>{children}</code>;
   },
   pre: ({ children }) => <>{children}</>,
-};
+});
 
-export default function MessageBubble({ message, onSpeak }) {
+export default function MessageBubble({ message, onSpeak, t }) {
   const isUser = message.role === "user";
   return (
     <div className={`msg ${isUser ? "user" : "bot"}`}>
@@ -46,10 +48,10 @@ export default function MessageBubble({ message, onSpeak }) {
         ) : (
           <>
             <div className="md">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{message.content}</ReactMarkdown>
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents(t)}>{message.content}</ReactMarkdown>
             </div>
-            <button className="msg-action" onClick={() => onSpeak(message.content)} aria-label="Read aloud">
-              <Volume2 size={14} /> Read aloud
+            <button className="msg-action" onClick={() => onSpeak(message.content)} aria-label={t("readAloud")}>
+              <Volume2 size={14} /> {t("readAloud")}
             </button>
           </>
         )}

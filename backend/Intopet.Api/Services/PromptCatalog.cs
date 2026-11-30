@@ -39,8 +39,13 @@ public static class PromptCatalog
             Common + " You are a career mentor for software roles. Give practical, honest, step-by-step guidance.")
     };
 
-    public static string GetSystemPrompt(string? modeId) =>
-        (All.FirstOrDefault(m => m.Id == modeId) ?? All[0]).System;
+    public static string GetSystemPrompt(string? modeId, string language)
+    {
+        var prompt = (All.FirstOrDefault(m => m.Id == modeId) ?? All[0]).System;
+        return language == "ta"
+            ? prompt + " Respond in Tamil. Keep code, identifiers, and technical terms in their original form when appropriate."
+            : prompt + " Respond in English, even if the user's message is in another language.";
+    }
 
     public static bool IsValid(string? modeId) => All.Any(m => m.Id == modeId);
 

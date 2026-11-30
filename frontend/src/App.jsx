@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AudioLines, LogOut, Menu, VolumeX } from "lucide-react";
+import { AudioLines, Code2, LogOut, Menu, VolumeX } from "lucide-react";
 import { api } from "./api/client.js";
 import { useSpeech } from "./hooks/useSpeech.js";
+import { localizeError, localizeMode, t } from "./i18n.js";
 import AuthScreen from "./components/AuthScreen.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import ModeBar from "./components/ModeBar.jsx";
 import ChatWindow from "./components/ChatWindow.jsx";
 import Composer from "./components/Composer.jsx";
+import CompilerPanel from "./components/CompilerPanel.jsx";
 
 const LANGS = [
   { code: "en-US", label: "English" },
@@ -28,17 +30,27 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
+  const [resetLink, setResetLink] = useState(() => new URLSearchParams(window.location.search).has("resetToken"));
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [lang, setLang] = useState("en-US");
+  const [uiLanguage, setUiLanguage] = useState(() => localStorage.getItem("intopet.uiLanguage") === "ta" ? "ta" : "en");
+  const [showCompiler, setShowCompiler] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
 
+  const translate = (key) => t(uiLanguage, key);
   const speech = useSpeech(lang);
   const voiceRef = useRef(false);
   const sendRef = useRef(null);
   const tempId = useRef(-1);
   voiceRef.current = voiceMode;
 
-  const currentMode = modes.find((m) => m.id === modeId);
+  const localizedModes = modes.map((mode) => localizeMode(mode, uiLanguage));
+  const currentMode = localizedModes.find((m) => m.id === modeId);
+
+  useEffect(() => {
+    localStorage.setItem("intopet.uiLanguage", uiLanguage);
+    document.documentElement.lang = uiLanguage;
+  }, [uiLanguage]);
 
   // ---- initial load
   useEffect(() => {
@@ -53,6 +65,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (resetLink) {
+      setAuthLoading(false);
+      return;
+    }
     let active = true;
     (async () => {
       try {
@@ -67,7 +83,7 @@ export default function App() {
       }
     })();
     return () => { active = false; };
-  }, [loadWorkspace]);
+  }, [loadWorkspace, resetLink]);
 
   const handleAuthenticated = async (authenticatedUser) => {
     setAuthLoading(true);
@@ -105,9 +121,9 @@ export default function App() {
     speech.startListening({
       onInterim: setDraft,
       onFinal: (text) => { if (voiceRef.current) sendRef.current?.(text); },
-      onError: (msg) => { setError(msg); setVoiceMode(false); },
+      onError: (msg) => { setError(localizeError(msg, uiLanguage)); setVoiceMode(false); },
     });
-  }, [speech.startListening]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [speech.startListening, uiLanguage]);
 
   // ---- send message
   const send = useCallback(async (text) => {
@@ -118,7 +134,7 @@ export default function App() {
     setMessages((prev) => [...prev, { id: tempId.current--, role: "user", content }]);
     setLoading(true);
     try {
-      const res = await api.chat({ sessionId: activeId, message: content, mode: modeId });
+      const res = await api.chat({ sessionId: activeId, message: content, mode: modeId, language: uiLanguage });
       setActiveId(res.sessionId);
       setMessages((prev) => [...prev, res.reply]);
       refreshSessions();
@@ -131,7 +147,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [activeId, modeId, loading, refreshSessions, speech, listen]);
+  }, [activeId, modeId, loading, refreshSessions, speech, listen, uiLanguage]);
   sendRef.current = send;
 
   // ---- sessions
@@ -170,7 +186,7 @@ export default function App() {
     speech.startListening({
       onInterim: setDraft,
       onFinal: (t) => { if (voiceRef.current) sendRef.current?.(t); else setDraft(t); },
-      onError: setError,
+      onError: (msg) => setError(localizeError(msg, uiLanguage)),
     });
   };
 
@@ -191,11 +207,11 @@ export default function App() {
       <div className="splash" role="status" aria-live="polite">
         <div className="splash-content">
           <div className="splash-mark" aria-hidden="true">I</div>
-          <p className="splash-eyebrow">WELCOME TO</p>
+          <p className="splash-eyebrow">{translate("welcomeTo")}</p>
           <h1>Intopet AI</h1>
-          <p className="splash-tagline">Your intelligent companion</p>
+          <p className="splash-tagline">{translate("tagline")}</p>
           <div className="splash-credit">
-            <span>Developed by</span>
+            <span>{translate("developedBy")}</span>
             <strong>Coolman Innovations</strong>
             <small>Mohamed Alijas</small>
           </div>
@@ -209,12 +225,20 @@ export default function App() {
     return (
       <div className="auth-loading" role="status">
         <span className="splash-mark" aria-hidden="true">I</span>
-        <span>Checking your secure session…</span>
+        <span>{translate("checkingSession")}</span>
       </div>
     );
   }
 
-  if (!user) return <AuthScreen onAuthenticated={handleAuthenticated} serverError={authError} />;
+  if (!user || resetLink) return (
+    <AuthScreen
+      onAuthenticated={handleAuthenticated}
+      serverError={localizeError(authError, uiLanguage)}
+      language={uiLanguage}
+      onLanguageChange={setUiLanguage}
+      onResetComplete={() => setResetLink(false)}
+    />
+  );
 
   return (
     <div className="app">
@@ -226,58 +250,81 @@ export default function App() {
         onDelete={removeSession}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        t={translate}
       />
 
       <main className="main">
         <header className="topbar">
-          <button className="icon-btn menu" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+          <button className="icon-btn menu" onClick={() => setSidebarOpen(true)} aria-label={translate("openMenu")}>
             <Menu size={18} />
           </button>
-          <ModeBar modes={modes} value={modeId} onChange={setModeId} />
+          <ModeBar modes={localizedModes} value={modeId} onChange={setModeId} t={translate} />
           <div className="topbar-right">
             <div className="account-chip" title={user.email}>
               <span className="account-avatar" aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
               <span className="account-email">{user.email}</span>
             </div>
-            <select className="lang" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Voice language">
+            <select className="lang" value={lang} onChange={(e) => setLang(e.target.value)} aria-label={translate("voiceLanguage")}>
               {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
             </select>
+            <select
+              className="lang"
+              value={uiLanguage}
+              onChange={(event) => setUiLanguage(event.target.value)}
+              aria-label={translate("language")}
+              title={translate("language")}
+            >
+              <option value="en">English</option>
+              <option value="ta">தமிழ்</option>
+            </select>
+            <button className="pill" onClick={() => setShowCompiler((value) => !value)} aria-pressed={showCompiler}>
+              <Code2 size={14} /> {translate(showCompiler ? "chat" : "compiler")}
+            </button>
             {speech.speaking && (
-              <button className="pill" onClick={speech.stopSpeaking}><VolumeX size={14} /> Stop voice</button>
+              <button className="pill" onClick={speech.stopSpeaking}><VolumeX size={14} /> {translate("stopVoice")}</button>
             )}
             <button className={`pill voice ${voiceMode ? "on" : ""}`} onClick={toggleVoiceMode} aria-pressed={voiceMode}>
-              <AudioLines size={14} /> {voiceMode ? "Voice chat on" : "Voice chat"}
+              <AudioLines size={14} /> {voiceMode ? translate("voiceChatOn") : translate("voiceChat")}
             </button>
-            <button className="pill sign-out" onClick={signOut} aria-label="Sign out" title="Sign out">
-              <LogOut size={14} /><span>Sign out</span>
+            <button className="pill sign-out" onClick={signOut} aria-label={translate("signOut")} title={translate("signOut")}>
+              <LogOut size={14} /><span>{translate("signOut")}</span>
             </button>
           </div>
         </header>
 
-        <ChatWindow
-          messages={messages}
-          loading={loading}
-          mode={currentMode}
-          onStarter={send}
-          onSpeak={(t) => speech.speak(t)}
-        />
+        {showCompiler ? (
+          <CompilerPanel language={uiLanguage} />
+        ) : (
+          <>
+            <ChatWindow
+              messages={messages}
+              loading={loading}
+              mode={currentMode}
+              onStarter={send}
+              onSpeak={(text) => speech.speak(text)}
+              t={translate}
+              language={uiLanguage}
+            />
 
-        {error && (
-          <div className="error" role="alert">
-            {error}
-            <button onClick={() => setError("")} aria-label="Dismiss">×</button>
-          </div>
+            {error && (
+              <div className="error" role="alert">
+                {localizeError(error, uiLanguage)}
+                <button onClick={() => setError("")} aria-label={translate("dismiss")}>×</button>
+              </div>
+            )}
+
+            <Composer
+              value={draft}
+              onChange={setDraft}
+              onSend={send}
+              disabled={loading}
+              listening={speech.listening}
+              onMic={toggleMic}
+              micSupported={speech.supportedSTT}
+              t={translate}
+            />
+          </>
         )}
-
-        <Composer
-          value={draft}
-          onChange={setDraft}
-          onSend={send}
-          disabled={loading}
-          listening={speech.listening}
-          onMic={toggleMic}
-          micSupported={speech.supportedSTT}
-        />
       </main>
     </div>
   );
